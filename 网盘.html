@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NOP网盘</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.2em;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            background: #f8f9fa;
+            padding: 12px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .search-box {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        .search-box:focus {
+            border-color: #667eea;
+        }
+        
+        .filter-btn {
+            padding: 10px 20px;
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .filter-btn:hover,
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .file-list {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+        
+        .file-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+        
+        .file-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+        
+        .file-icon {
+            font-size: 24px;
+            width: 50px;
+            text-align: center;
+        }
+        
+        .file-info {
+            flex: 1;
+            min-width: 0; /* 允许文本溢出 */
+        }
+        
+        .file-name {
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 4px;
+            word-break: break-all;
+        }
+        
+        .file-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 0.85em;
+            color: #666;
+        }
+        
+        .file-type {
+            background: #e9ecef;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+        
+        .file-size {
+            font-weight: 500;
+        }
+        
+        .file-date {
+            color: #888;
+        }
+        
+        .file-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .action-btn {
+            padding: 8px 20px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: transform 0.2s;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+        
+        .download-btn {
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+            color: white;
+        }
+        
+        .preview-btn {
+            background: #2196F3;
+            color: white;
+        }
+        
+        .action-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .bulk-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+        
+        .select-all {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 10px 15px;
+            background: #f8f9fa;
+            border-radius: 20px;
+        }
+        
+        .bulk-download-btn {
+            background: #FF9800;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+        
+        .empty-state .icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 30px;
+        }
+        
+        .page-btn {
+            padding: 8px 15px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .page-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .file-item {
+                flex-wrap: wrap;
+            }
+            
+            .file-actions {
+                width: 100%;
+                margin-top: 10px;
+                justify-content: flex-end;
+            }
+            
+            .stats-bar {
+                flex-direction: column;
+                gap: 5px;
+            }
+            
+            .file-meta {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+        }
+        
+        .upload-guide {
+            background: #e8f4fd;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📁 NOP网盘</h1>
+        
+        <div class="upload-guide">
+            <p><strong></strong>欢迎使用NOP网盘—存储网盘</p>
+            <p><strong></strong>网盘一直致力于免费、快捷、安全</p>
+        </div>
+        
+        <div class="stats-bar">
+            <div>📊 文件总数: <span id="fileCount">0</span></div>
+            <div>💾 总大小: <span id="totalSize">0 B</span></div>
+            <div>🔄 最后更新: <span id="lastUpdate">--</span></div>
+        </div>
+        
+        <div class="controls">
+            <input type="text" 
+                   class="search-box" 
+                   placeholder="🔍 搜索文件..." 
+                   oninput="searchFiles(this.value)">
+            
+            <button class="filter-btn active" onclick="filterFiles('all')">全部</button>
+            <button class="filter-btn" onclick="filterFiles('image')">图片</button>
+            <button class="filter-btn" onclick="filterFiles('document')">文档</button>
+            <button class="filter-btn" onclick="filterFiles('archive')">压缩包</button>
+            <button class="filter-btn" onclick="filterFiles('other')">其他</button>
+            
+            <select class="filter-btn" onchange="sortFiles(this.value)" style="padding: 10px;">
+                <option value="name">按名称排序</option>
+                <option value="size">按大小排序</option>
+                <option value="date">按时间排序</option>
+            </select>
+        </div>
+        
+        <div class="bulk-actions">
+            <label class="select-all">
+                <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+                全选
+            </label>
+            <button class="bulk-download-btn" onclick="downloadSelectedFiles()">
+                📥 下载选中文件 (<span id="selectedCount">0</span>)
+            </button>
+        </div>
+        
+        <div id="loading" class="empty-state">
+            <div class="icon">⏳</div>
+            <p>正在加载文件列表...</p>
+        </div>
+        
+        <div id="fileList" class="file-list" style="display: none;"></div>
+        
+        <div id="emptyState" class="empty-state" style="display: none;">
+            <div class="icon">📁</div>
+            <p>文件夹是空的</p>
+            <p style="font-size: 0.9em; margin-top: 10px; color: #888;">
+                上传文件到 GitHub 仓库后，这里会自动显示
+            </p>
+        </div>
+        
+        <div id="pagination" class="pagination" style="display: none;"></div>
+    </div>
+
+    <script>
+        // ========== 配置区域 ==========
+        const username = '这里';  // 改为你的GitHub用户名
+        const repo = '这里';     // 改为你的仓库名
+        const filesPerPage = 20;          // 每页显示文件数
+        
+        // 文件类型分类
+        const fileCategories = {
+            image: ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'],
+            document: ['pdf', 'doc', 'docx', 'txt', 'md', 'ppt', 'pptx', 'xls', 'xlsx'],
+            archive: ['zip', 'rar', '7z', 'tar', 'gz'],
+            video: ['mp4', 'avi', 'mov', 'wmv', 'flv'],
+            audio: ['mp3', 'wav', 'aac', 'flac'],
+            code: ['html', 'css', 'js', 'json', 'xml', 'py', 'java', 'cpp', 'c']
+        };
+        
+        // 文件图标映射
+        const fileIcons = {
+            'pdf': '📕', 'doc': '📝', 'docx': '📝', 'txt': '📄', 'md': '📄',
+            'jpg': '🖼️', 'jpeg': '🖼️', 'png': '🖼️', 'gif': '🖼️', 'bmp': '🖼️',
+            'mp4': '🎬', 'avi': '🎬', 'mov': '🎬',
+            'mp3': '🎵', 'wav': '🎵',
+            'zip': '📦', 'rar': '📦', '7z': '📦',
+            'html': '🌐', 'css': '🎨', 'js': '⚡', 'json': '📋',
+            'exe': '⚙️', 'apk': '📱', 'dmg': '🍎'
+        };
+        
+        // ========== 全局变量 ==========
+        let allFiles = [];          // 所有文件数据
+        let filteredFiles = [];     // 过滤后的文件
+        let selectedFiles = new Set(); // 选中的文件
+        let currentPage = 1;        // 当前页码
+        
+        // ========== 初始化 ==========
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadAllFiles();
+            displayUploadGuide();
+        });
+        
+        // ========== 主要函数 ==========
+        
+        // 1. 加载所有文件
+        async function loadAllFiles() {
+            try {
+                const apiUrl = `https://api.github.com/repos/${username}/${repo}/contents/`;
+                console.log('正在请求:', apiUrl);
+                
+                const response = await fetch(apiUrl);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                
+                // 过滤和整理文件数据
+                allFiles = data
+                    .filter(item => item.type === 'file' && item.name !== 'index.html')
+                    .map(file => ({
+                        name: file.name,
+                        size: file.size,
+                        url: file.download_url,
+                        path: file.path,
+                        type: getFileType(file.name),
+                        icon: getFileIcon(file.name),
+                        downloadUrl: getFastDownloadUrl(file.name, file.download_url),
+                        lastModified: file.name.match(/\d{8}_\d{6}/) ? 
+                            parseTimestamp(file.name) : new Date().toISOString()
+                    }));
+                
+                console.log('找到文件:', allFiles.length);
+                
+                if (allFiles.length === 0) {
+                    showEmptyState();
+                    return;
+                }
+                
+                // 初始显示
+                filteredFiles = [...allFiles];
+                updateStats();
+                displayFiles();
+                setupPagination();
+                
+            } catch (error) {
+                console.error('加载失败:', error);
+                document.getElementById('loading').innerHTML = `
+                    <div class="icon">❌</div>
+                    <p>加载失败: ${error.message}</p>
+                    <p style="font-size: 0.8em; margin-top: 10px;">
+                        请检查：<br>
+                        1. 用户名和仓库名是否正确<br>
+                        2. GitHub仓库是否公开<br>
+                        3. 网络连接是否正常
+                    </p>
+                `;
+            }
+        }
+        
+        // 2. 显示文件列表
+        function displayFiles() {
+            const fileList = document.getElementById('fileList');
+            const loading = document.getElementById('loading');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (filteredFiles.length === 0) {
+                fileList.style.display = 'none';
+                loading.style.display = 'none';
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            loading.style.display = 'none';
+            emptyState.style.display = 'none';
+            fileList.style.display = 'grid';
+            
+            // 计算分页
+            const start = (currentPage - 1) * filesPerPage;
+            const end = start + filesPerPage;
+            const pageFiles = filteredFiles.slice(start, end);
+            
+            // 生成HTML
+            fileList.innerHTML = pageFiles.map((file, index) => `
+                <div class="file-item" data-index="${start + index}">
+                    <div class="file-icon">${file.icon}</div>
+                    
+                    <div class="file-info">
+                        <div class="file-name" title="${file.name}">
+                            <label style="display: flex; align-items: center; gap: 10px;">
+                                <input type="checkbox" 
+                                       class="file-checkbox"
+                                       data-filename="${file.name}"
+                                       onchange="toggleFileSelection('${file.name}', this.checked)"
+                                       ${selectedFiles.has(file.name) ? 'checked' : ''}>
+                                ${truncateFileName(file.name, 40)}
+                            </label>
+                        </div>
+                        
+                        <div class="file-meta">
+                            <span class="file-type">${file.type.toUpperCase()}</span>
+                            <span class="file-size">${formatFileSize(file.size)}</span>
+                            <span class="file-date">${formatDate(file.lastModified)}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="file-actions">
+                        ${canPreview(file.type) ? `
+                            <button class="action-btn preview-btn" 
+                                    onclick="previewFile('${file.name}')">
+                                预览
+                            </button>
+                        ` : ''}
+                        
+                        <a class="action-btn download-btn" 
+                           href="${file.downloadUrl}" 
+                           download="${file.name}"
+                           onclick="trackDownload('${file.name}')">
+                            下载
+                        </a>
+                    </div>
+                </div>
+            `).join('');
+            
+            // 显示分页
+            updatePagination();
+        }
+        
+        // 3. 搜索文件
+        function searchFiles(keyword) {
+            if (!keyword.trim()) {
+                filteredFiles = [...allFiles];
+            } else {
+                filteredFiles = allFiles.filter(file =>
+                    file.name.toLowerCase().includes(keyword.toLowerCase())
+                );
+            }
+            
+            currentPage = 1;
+            selectedFiles.clear();
+            updateSelectedCount();
+            displayFiles();
+            setupPagination();
+        }
+        
+        // 4. 筛选文件
+        function filterFiles(category) {
+            // 更新按钮状态
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            if (category === 'all') {
+                filteredFiles = [...allFiles];
+            } else {
+                filteredFiles = allFiles.filter(file => {
+                    const ext = file.name.split('.').pop().toLowerCase();
+                    return fileCategories[category]?.includes(ext);
+                });
+            }
+            
+            currentPage = 1;
+            displayFiles();
+            setupPagination();
+        }
+        
+        // 5. 排序文件
+        function sortFiles(method) {
+            filteredFiles.sort((a, b) => {
+                switch (method) {
+                    case 'name':
+                        return a.name.localeCompare(b.name);
+                    case 'size':
+                        return b.size - a.size;
+                    case 'date':
+                        return new Date(b.lastModified) - new Date(a.lastModified);
+                    default:
+                        return 0;
+                }
+            });
+            
+            displayFiles();
+        }
+        
+        // 6. 批量下载
+        async function downloadSelectedFiles() {
+            if (selectedFiles.size === 0) {
+                alert('请先选择要下载的文件');
+                return;
+            }
+            
+            if (selectedFiles.size > 10) {
+                if (!confirm(`即将下载 ${selectedFiles.size} 个文件，确定继续吗？`)) {
+                    return;
+                }
+            }
+            
+            // 单个文件直接下载
+            if (selectedFiles.size === 1) {
+                const filename = [...selectedFiles][0];
+                const file = allFiles.find(f => f.name === filename);
+                if (file) {
+                    window.open(file.downloadUrl, '_blank');
+                }
+                return;
+            }
+            
+            // 多个文件逐个下载
+            alert(`开始下载 ${selectedFiles.size} 个文件，请允许浏览器弹窗`);
+            
+            for (const filename of selectedFiles) {
+                const file = allFiles.find(f => f.name === filename);
+                if (file) {
+                    setTimeout(() => {
+                        window.open(file.downloadUrl, '_blank');
+                    }, 100);
+                }
+            }
+            
+            // 手机端提示
+            if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+                alert('手机浏览器可能无法批量下载，建议逐个文件下载');
+            }
+        }
+        
+        // 7. 文件选择功能
+        function toggleFileSelection(filename, checked) {
+            if (checked) {
+                selectedFiles.add(filename);
+            } else {
+                selectedFiles.delete(filename);
+            }
+            updateSelectedCount();
+        }
+        
+        function toggleSelectAll() {
+            const selectAll = document.getElementById('selectAll').checked;
+            const checkboxes = document.querySelectorAll('.file-checkbox');
+            
+            selectedFiles.clear();
+            
+            if (selectAll) {
+                const start = (currentPage - 1) * filesPerPage;
+                const end = start + filesPerPage;
+                const pageFiles = filteredFiles.slice(start, end);
+                
+                pageFiles.forEach(file => {
+                    selectedFiles.add(file.name);
+                });
+                
+                checkboxes.forEach(cb => cb.checked = true);
+            } else {
+                checkboxes.forEach(cb => cb.checked = false);
+            }
+            
+            updateSelectedCount();
+        }
+        
+        // ========== 辅助函数 ==========
+        
+        function getFileType(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            for (const [category, exts] of Object.entries(fileCategories)) {
+                if (exts.includes(ext)) return category;
+            }
+            return 'other';
+        }
+        
+        function getFileIcon(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            return fileIcons[ext] || '📄';
+        }
+        
+        function getFastDownloadUrl(filename, originalUrl) {
+            // 使用jsDelivr CDN加速（仅对公开仓库有效）
+            return `https://cdn.jsdelivr.net/gh/${username}/${repo}/${encodeURIComponent(filename)}`;
+            // 如果CDN有问题，回退到原始URL：
+            // return originalUrl;
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+            
+            if (diffDays === 0) return '今天';
+            if (diffDays === 1) return '昨天';
+            if (diffDays < 7) return `${diffDays}天前`;
+            if (diffDays < 30) return `${Math.floor(diffDays / 7)}周前`;
+            
+            return date.toLocaleDateString('zh-CN');
+        }
+        
+        function truncateFileName(name, maxLength) {
+            if (name.length <= maxLength) return name;
+            const extension = name.split('.').pop();
+            const nameWithoutExt = name.slice(0, -(extension.length + 1));
+            const truncateLength = maxLength - extension.length - 4; // 4 for "... ."
+            return nameWithoutExt.slice(0, truncateLength) + '... .' + extension;
+        }
+        
+        function parseTimestamp(filename) {
+            const match = filename.match(/(\d{8})_(\d{6})/);
+            if (match) {
+                const [_, date, time] = match;
+                const year = date.slice(0, 4);
+                const month = date.slice(4, 6);
+                const day = date.slice(6, 8);
+                const hour = time.slice(0, 2);
+                const minute = time.slice(2, 4);
+                const second = time.slice(4, 6);
+                return `${year}-${month}-${day}T${hour}:${minute}:${second}`;
+            }
+            return new Date().toISOString();
+        }
+        
+        function canPreview(fileType) {
+            return ['image', 'pdf', 'txt', 'md'].includes(fileType);
+        }
+        
+        function previewFile(filename) {
+            const file = allFiles.find(f => f.name === filename);
+            if (file) {
+                window.open(file.downloadUrl, '_blank');
+            }
+        }
+        
+        function trackDownload(filename) {
+            console.log('下载文件:', filename);
+            // 这里可以添加下载统计代码
+        }
+        
+        function updateStats() {
+            document.getElementById('fileCount').textContent = allFiles.length;
+            
+            const totalSize = allFiles.reduce((sum, file) => sum + file.size, 0);
+            document.getElementById('totalSize').textContent = formatFileSize(totalSize);
+            
+            document.getElementById('lastUpdate').textContent = 
+                new Date().toLocaleTimeString('zh-CN', { 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                });
+        }
+        
+        function updateSelectedCount() {
+            document.getElementById('selectedCount').textContent = selectedFiles.size;
+        }
+        
+        function showEmptyState() {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('fileList').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'block';
+        }
+        
+        // ========== 分页功能 ==========
+        function setupPagination() {
+            const totalPages = Math.ceil(filteredFiles.length / filesPerPage);
+            const pagination = document.getElementById('pagination');
+            
+            if (totalPages <= 1) {
+                pagination.style.display = 'none';
+                return;
+            }
+            
+            pagination.style.display = 'flex';
+            updatePagination();
+        }
+        
+        function updatePagination() {
+            const totalPages = Math.ceil(filteredFiles.length / filesPerPage);
+            const pagination = document.getElementById('pagination');
+            
+            let html = '';
+            
+            // 上一页按钮
+            html += `
+                <button class="page-btn" ${currentPage === 1 ? 'disabled' : ''} 
+                        onclick="changePage(${currentPage - 1})">
+                    ←
+                </button>
+            `;
+            
+            // 页码按钮
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+                    html += `
+                        <button class="page-btn ${i === currentPage ? 'active' : ''}" 
+                                onclick="changePage(${i})">
+                            ${i}
+                        </button>
+                    `;
+                } else if (i === currentPage - 3 || i === currentPage + 3) {
+                    html += `<span style="padding: 8px 5px;">...</span>`;
+                }
+            }
+            
+            // 下一页按钮
+            html += `
+                <button class="page-btn" ${currentPage === totalPages ? 'disabled' : ''} 
+                        onclick="changePage(${currentPage + 1})">
+                    →
+                </button>
+            `;
+            
+            pagination.innerHTML = html;
+        }
+        
+        function changePage(page) {
+            currentPage = page;
+            displayFiles();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        // ========== 上传指引 ==========
+        function displayUploadGuide() {
+            console.log(`
+                ========== 使用指南 ==========
+                1. 上传文件：登录 GitHub → 进入仓库 → Add file → Upload files
+                2. 避免覆盖：上传前重命名文件，建议格式：YYYYMMDD_HHMMSS_文件名.扩展名
+                3. 批量操作：可以多选文件后批量下载
+                4. 搜索筛选：支持按名称搜索和按类型筛选
+                
+                当前配置：
+                - 用户名: ${username}
+                - 仓库名: ${repo}
+                - 文件数: ${allFiles.length}
+            `);
+        }
+    </script>
+</body>
+</html>
